@@ -152,7 +152,31 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk     # يحتاج: platforms/android
 
 ---
 
-## 6) الخصوصية
+## 6) النشر على GitHub (مستودع + إصدار + ملف APK للتحميل)
+
+المشروع مُهيّأ بالكامل للنشر: مستودع git جاهز، ملف `.github/workflows/build-release.yml` يبني الـ APK ويُصدره آلياً عند كل وسم `v*`، وسكربت `publish.sh` ينشر كل شيء بأمر واحد.
+
+```bash
+export GITHUB_TOKEN=ghp_xxxxxxxx     # توكن بصلاحية repo
+./publish.sh                          # ينشئ المستودع + يدفع الكود + ينشئ Release ويرفع APK
+# خيارات: REPO_NAME=اسم  TAG=v1.0.1  PRIVATE=true
+```
+
+الناتج:
+```
+https://github.com/<user>/<repo>
+https://github.com/<user>/<repo>/releases/tag/v1.0.0
+https://github.com/<user>/<repo>/releases/download/v1.0.0/VoicePilot.apk   ← رابط تحميل مباشر
+```
+
+> **ملاحظة أمنية:** ملف `keystore/voicepilot.jks` (كلمة السر `voicepilot`) مرفق داخل المستودع لتوقيع ثابت يتيح التحديث فوق النسخة القديمة. هذا مفتاح اختبار/هواية ولا يصلح لنشره على Google Play. إن أردت مستودعاً عاماً بدون المفتاح: احذف `keystore/` وأضفه إلى `.gitignore`، وسيولّد `build.sh` مفتاحاً جديداً عند كل بناء (فتحتاج إلغاء تثبيت النسخة القديمة قبل التحديث).
+
+بعد أول نشر، أي وسم جديد يكفي لبناء إصدار آلياً:
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+## 7) الخصوصية
 - لا يوجد أي إرسال بيانات إلى الإنترنت في الوضع الافتراضي (كل الأوامر تُفهم داخل الهاتف).
 - لا يوجد تتبّع ولا إعلانات ولا حسابات.
 - الميكروفون يعمل فقط أثناء «الاستماع» ومع إشعار ظاهر دائماً، ويمكن إيقافه بزر واحد أو بكلمة «توقف».
