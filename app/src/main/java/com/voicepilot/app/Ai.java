@@ -42,6 +42,22 @@ public final class Ai {
                     + "استخدم خطوات متعددة عند الحاجة، وأضف \"انتظر 2 ثانية\" بعد فتح أي تطبيق."
                     + "أخرج JSON فقط.";
 
+    /** نداء عام لأي مزوّد متوافق مع OpenAI — يُرجع نص الردّ أو يرمي استثناء */
+    public static String chat(String system, String user) throws Exception {
+        if (Ar.empty(Prefs.aiKey()) && !Prefs.aiBase().contains("localhost") && !Prefs.aiBase().contains("192.168")) {
+            throw new Exception("لا يوجد مفتاح API");
+        }
+        JSONArray messages = new JSONArray();
+        messages.put(new JSONObject().put("role", "system").put("content", system));
+        messages.put(new JSONObject().put("role", "user").put("content", user));
+        JSONObject body = new JSONObject();
+        body.put("model", Prefs.aiModel());
+        body.put("temperature", 0);
+        body.put("messages", messages);
+        String raw = post(Prefs.aiBase(), Prefs.aiKey(), body.toString());
+        return extractContent(raw);
+    }
+
     public static void plan(final String text, final Callback cb) {
         new Thread(new Runnable() {
             @Override

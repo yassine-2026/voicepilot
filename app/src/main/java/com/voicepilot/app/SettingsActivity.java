@@ -24,7 +24,7 @@ public class SettingsActivity extends Activity {
             {"مخصص (أي خدمة متوافقة)", "", ""}
     };
 
-    private Spinner spinner, spinnerProvider;
+    private Spinner spinner, spinnerProvider, spinnerSilence;
     private EditText etWake, etKey, etModel, etBase;
     private CheckBox cbTts, cbAi, cbBoot, cbOffline, cbMoney;
     private SeekBar sbRate;
@@ -44,6 +44,16 @@ public class SettingsActivity extends Activity {
         cbBoot = (CheckBox) findViewById(R.id.cbBoot);
         sbRate = (SeekBar) findViewById(R.id.sbRate);
         spinnerProvider = (Spinner) findViewById(R.id.spinnerProvider);
+        spinnerSilence = (Spinner) findViewById(R.id.spinnerSilence);
+        String[] sil = {"ثانيتان", "3 ثوانٍ", "4 ثوانٍ (المستحسن)", "5 ثوانٍ", "6 ثوانٍ"};
+        ArrayAdapter<String> sad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, sil);
+        sad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerSilence.setAdapter(sad);
+        int cur = Prefs.num("silence_ms", 4000) / 1000;
+        int sIdx = cur - 2;
+        if (sIdx < 0) sIdx = 0;
+        if (sIdx > 4) sIdx = 4;
+        spinnerSilence.setSelection(sIdx);
         cbOffline = (CheckBox) findViewById(R.id.cbOffline);
         cbMoney = (CheckBox) findViewById(R.id.cbMoney);
 
@@ -100,6 +110,9 @@ public class SettingsActivity extends Activity {
     }
 
     private void save() {
+        try {
+            Prefs.setNum("silence_ms", (spinnerSilence.getSelectedItemPosition() + 2) * 1000);
+        } catch (Throwable ignored) { }
         Prefs.set("lang", LANGS[Math.max(0, Math.min(LANGS.length - 1, spinner.getSelectedItemPosition()))]);
         Prefs.set("wake", etWake.getText().toString().trim());
         Prefs.set("ai_key", etKey.getText().toString().trim());

@@ -56,5 +56,7 @@ public final class A {
     public static final String CLOSE_FULL = "close_full";
     public static final String CONFIRM = "confirm";
     public static final String TRADE = "trade";
+    public static final String AGENT = "agent";
+    public static final String SETTINGS_NAV = "settings_nav";
     public static final String UNKNOWN = "unknown";
 }

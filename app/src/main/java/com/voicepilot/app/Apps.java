@@ -35,7 +35,6 @@ public final class Apps {
             {"ايمو", "imo", "com.imo.android.imoim"},
             {"فايبر", "viber", "com.viber.voip"},
             {"سيجنال", "signal", "org.thoughtcrime.securesms"},
-            {"كروم", "جوجل كروم", "chrome", "com.android.chrome"},
             {"المتصفح", "المتصفح", "browser", "com.android.browser", "org.mozilla.firefox"},
             {"خرائط", "الخرائط", "خرائط جوجل", "maps", "com.google.android.apps.maps"},
             {"جيميل", "البريد", "gmail", "com.google.android.gm"},
@@ -44,7 +43,10 @@ public final class Apps {
             {"الرسائل", "الرسايل", "messages", "sms", "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging"},
             {"المعرض", "الصور", "gallery", "photos", "com.google.android.apps.photos", "com.android.gallery3d", "com.sec.android.gallery3d"},
             {"الاعدادات", "الضبط", "settings", "com.android.settings"},
-            {"بلاي ستور", "متجر بلاي", "المتجر", "play store", "com.android.vending"},
+            {"بلاي ستور", "متجر بلاي", "المتجر", "بلاي", "play store", "google play", "جوجل بلاي", "play",
+                    "com.android.vending", "com.google.android.finsky"},
+            {"جوجل", "google", "محرك بحث", "com.google.android.googlequicksearchbox"},
+            {"كروم", "جوجل كروم", "متصفح كروم", "chrome", "com.android.chrome"},
             {"الاله الحاسبه", "الحاسبه", "calculator", "com.google.android.calculator", "com.android.calculator2", "com.sec.android.app.popupcalculator"},
             {"الساعه", "المنبه", "clock", "alarm", "com.google.android.deskclock", "com.android.deskclock", "com.sec.android.app.clockpackage"},
             {"التقويم", "calendar", "com.google.android.calendar"},
@@ -58,7 +60,6 @@ public final class Apps {
             {"يوتيوب ميوزك", "youtube music", "com.google.android.apps.youtube.music"},
             {"شاهد", "shahid", "net.shahid.android.tv"},
             {"ترجمة جوجل", "الترجمه", "translate", "com.google.android.apps.translate"},
-            {"المتجر بلاي", "com.android.vending"},
     };
 
     public static List<Info> list(Context c) {
@@ -104,28 +105,33 @@ public final class Apps {
 
         List<Info> all = list(c);
 
-        // 1) اسم بديل معروف
-        for (String[] row : ALIASES) {
-            boolean hit = false;
-            for (int i = 0; i < row.length - 1; i++) {
-                String alias = Ar.norm(row[i]);
-                if (alias.isEmpty()) continue;
-                if (q.equals(alias) || q.contains(alias) || alias.contains(q)) { hit = true; break; }
-            }
-            if (!hit) continue;
+        // 1) اسم بديل معروف — الأولوية القصوى للتطابق التام كي لا تُفتح نافذة خطأ
+        String[] row = exactAliasRow(q);
+        boolean strict = row != null;
+        if (row == null) row = containAliasRow(q);
+        if (row != null) {
             for (int i = 1; i < row.length; i++) {
                 String cand = row[i];
-                if (cand.contains(".")) {
-                    for (Info in : all) if (in.pkg.equals(cand)) return in;
-                }
+                if (!cand.contains(".")) continue;
+                for (Info in : all) if (in.pkg.equals(cand)) return in;
+            }
+            // اسم معروف تماماً لكن تطبيقه غير مثبّت: لا نخمّن تطبيقاً آخر أبداً
+            if (strict) {
+                Tracker.log("التطبيق «" + query + "» غير مثبّت على هذا الجهاز");
+                return null;
             }
         }
 
         // 2) تطابق تام مع الاسم الظاهر
         for (Info in : all) if (in.norm.equals(q)) return in;
 
-        // 3) يبدأ بـ
-        for (Info in : all) if (in.norm.startsWith(q) || q.startsWith(in.norm)) return in;
+        // 3) اسم التطبيق يبدأ بما قلته
+        for (Info in : all) if (in.norm.startsWith(q)) return in;
+        // 3ب) ما قلته يبدأ باسم التطبيق — بشرط أن يكون الفرق كلمة واحدة فقط
+        for (Info in : all) {
+            if (q.startsWith(in.norm) && in.norm.length() >= 5
+                    && (q.length() - in.norm.length()) <= 2) return in;
+        }
 
         // 4) يحتوي
         for (Info in : all) if (in.norm.contains(q)) return in;
@@ -141,6 +147,43 @@ public final class Apps {
         if (query.contains(".")) {
             for (Info in : all) if (in.pkg.equalsIgnoreCase(query.trim())) return in;
         }
+        return null;
+    }
+
+    /** صف الأسماء البديلة المطابق تماماً لما قاله المستخدم (بدون جهاز — قابل للاختبار) */
+    public static String[] exactAliasRow(String q) {
+        for (String[] row : ALIASES) {
+            for (int i = 0; i < row.length; i++) {
+                if (row[i].contains(".")) continue;
+                String alias = Ar.norm(row[i]);
+                if (!alias.isEmpty() && q.equals(alias)) return row;
+            }
+        }
+        return null;
+    }
+
+    /** الاسم البديل موجود داخل ما قاله المستخدم (كلمة كاملة، 4 أحرف على الأقل) */
+    public static String[] containAliasRow(String q) {
+        String best = null;
+        String[] bestRow = null;
+        for (String[] row : ALIASES) {
+            for (int i = 0; i < row.length; i++) {
+                String alias = Ar.norm(row[i]);
+                if (alias.length() < 4 || row[i].contains(".")) continue;
+                if (!q.contains(alias)) continue;
+                if (best == null || alias.length() > best.length()) { best = alias; bestRow = row; }
+            }
+        }
+        return bestRow;
+    }
+
+    /** الحزمة المتوقعة لاسم (للاختبار وللإرشاد) */
+    public static String aliasTarget(String query) {
+        String q = Ar.norm(Ar.plain(query));
+        String[] row = exactAliasRow(q);
+        if (row == null) row = containAliasRow(q);
+        if (row == null) return null;
+        for (int i = 1; i < row.length; i++) if (row[i].contains(".")) return row[i];
         return null;
     }
 

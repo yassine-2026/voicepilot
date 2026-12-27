@@ -116,6 +116,7 @@ public final class Exec {
                 case A.CLOSE_FULL: return closeFully();
                 case A.CONFIRM: return confirmTap();
                 case A.TRADE: return trade(c.arg);
+                case A.SETTINGS_NAV: return settingsNav(c.arg);
                 case A.LANG: return setLang(c.arg);
                 case A.HELP: return help();
                 case A.STOP: return "أوقفت الاستماع";
@@ -642,6 +643,71 @@ public final class Exec {
             return "فتحت الشراء لـ " + symbol + " — قل «أكد» لأضغط زر التأكيد النهائي، أو أكمل يدوياً";
         }
         return "لم أجد زر الشراء — الصفحة مفتوحة على " + symbol + "، أكمل يدوياً";
+    }
+
+    /**
+     * التنقّل داخل الإعدادات بضغطات حقيقية.
+     * كل خطوة قد تحمل بدائل مفصولة بـ ~ (مثال: «شريط التنقل~طريقة التنقل»)،
+     * وإن لم نجد الخطوة نستخدم بحث الإعدادات تلقائياً — ثم نكمل بقية الخطوات.
+     */
+    static String settingsNav(String path) {
+        if (Ar.empty(path)) return "✖ حدّد ما تريد تفعيله";
+        Access a = Access.get();
+        if (a == null) return noAccess();
+        settingsPage("main");
+        sleep(2000);
+
+        String[] steps = path.split("\\|");
+        StringBuilder done = new StringBuilder();
+        for (int si = 0; si < steps.length; si++) {
+            if (Ar.empty(steps[si])) continue;
+            String[] alts = steps[si].split("~");
+            boolean ok = false;
+            String last = "";
+            for (String alt : alts) {
+                String r = click(alt);
+                last = r;
+                if (!r.startsWith("لم أجد")) { ok = true; done.append(alt).append(" ← "); break; }
+            }
+            if (!ok) {
+                String r = settingsSearch(alts[0]);
+                if (!r.startsWith("لم أجد") && !r.startsWith("تعذر")) {
+                    ok = true;
+                    done.append(alts[0]).append(" (عبر بحث الإعدادات) ← ");
+                } else {
+                    return "✖ توقفت عند «" + alts[0] + "» داخل الإعدادات";
+                }
+            }
+            sleep(1300);
+        }
+        String out = done.toString();
+        if (out.endsWith(" ← ")) out = out.substring(0, out.length() - 3);
+        return "✔ نفّذت داخل الإعدادات: " + out;
+    }
+
+    /** بحث داخل شاشة الإعدادات (حل يعمل مع كل الشركات) */
+    static String settingsSearch(String q) {
+        try {
+            settingsPage("main");
+            sleep(1500);
+            String r = click("بحث في الإعدادات");
+            if (r.startsWith("لم أجد")) r = click("بحث");
+            if (r.startsWith("لم أجد")) r = click("Search settings");
+            if (r.startsWith("لم أجد")) r = click("Search");
+            if (r.startsWith("لم أجد")) return r;
+            sleep(1000);
+            type(q);
+            sleep(1800);
+            String c = click(q);
+            if (c.startsWith("لم أجد")) {
+                // أول نتيجة في القائمة
+                c = clickIndex(0);
+            }
+            Tracker.log("بحث الإعدادات عن «" + q + "»: " + c);
+            return c;
+        } catch (Throwable t) {
+            return "تعذر البحث في الإعدادات: " + t;
+        }
     }
 
     // ================== النظام ==================

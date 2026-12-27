@@ -30,7 +30,7 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
     private TextView chipMic, chipAccess, chipOverlay, chipNotif, chipBattery;
     private EditText cmdInput;
     private LinearLayout logBox;
-    private TextView warnBanner;
+    private TextView warnBanner, btnSetup, btnModels;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +51,8 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
         cmdInput = (EditText) findViewById(R.id.cmdInput);
         logBox = (LinearLayout) findViewById(R.id.logBox);
         warnBanner = (TextView) findViewById(R.id.warnBanner);
+        btnSetup = (TextView) findViewById(R.id.btnSetup);
+        btnModels = (TextView) findViewById(R.id.btnModels);
 
         micButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -82,6 +84,12 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
                 else if (id == R.id.btnDiag) startActivity(new Intent(MainActivity.this, DiagnosticsActivity.class));
                 else if (id == R.id.btnShare) Tracker.share(MainActivity.this);
                 else if (id == R.id.warnBanner) openAccessibility();
+                else if (id == R.id.btnModels) modelsDialog();
+                else if (id == R.id.btnSetup) {
+                    Prefs.setBool("setting_up", true);
+                    asked.clear();
+                    setupStep();
+                }
                 else if (id == R.id.btnClearLog) {
                     Tracker.clear();
                     logBox.removeAllViews();
@@ -101,6 +109,8 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
         findViewById(R.id.btnDiag).setOnClickListener(click);
         findViewById(R.id.btnShare).setOnClickListener(click);
         warnBanner.setOnClickListener(click);
+        btnSetup.setOnClickListener(click);
+        btnModels.setOnClickListener(click);
 
         Tracker.addListener(this);
         VoiceService.addUi(this);
@@ -110,6 +120,7 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
     @Override
     protected void onResume() {
         super.onResume();
+        if (Prefs.bool("setting_up", false)) setupStep();
         refresh();
         renderLog();
         updateVoiceUi(VoiceService.isListening(), null);
@@ -247,6 +258,7 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
             dot.setBackgroundResource(R.drawable.bg_dot_ok);
             micButton.setBackgroundResource(R.drawable.bg_mic);
             micLabel.setText(R.string.stop);
+            pulse(true);
         } else {
             badge.setText(running ? getString(R.string.paused) : getString(R.string.stopped));
             badge.setBackgroundResource(running ? R.drawable.bg_chip_bad : R.drawable.bg_chip_bad);
@@ -254,8 +266,146 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
             dot.setBackgroundResource(running ? R.drawable.bg_dot_bad : R.drawable.bg_dot_bad);
             micButton.setBackgroundResource(R.drawable.bg_mic_off);
             micLabel.setText(running ? getString(R.string.start) : getString(R.string.start));
+            pulse(false);
         }
         if (text != null && !text.isEmpty()) transcript.setText(text);
+    }
+
+    /** تدفّق «زر واحد»: يفتح كل الطلبات المطلوبة تباعاً ثم يشغّل الخدمة والفقاعة */
+    private void setupStep() {
+        if (!hasMic()) {
+            btnSetup.setText("① اسمح بالميكروفون…");
+            if (askOnce("mic")) askMic();
+            return;
+        }
+        if (!hasNotif()) {
+            btnSetup.setText("② اسمح بالإشعارات…");
+            if (askOnce("notif")) askNotif();
+            return;
+        }
+        if (!hasAccess()) {
+            btnSetup.setText("③ فعّل «خدمة VoicePilot» من قائمة الوصول ← ثم ارجع");
+            if (askOnce("access")) openAccessibility();
+            return;
+        }
+        if (!hasOverlay()) {
+            btnSetup.setText("④ اسمح بالظهور فوق التطبيقات…");
+            if (askOnce("overlay")) openOverlay();
+            return;
+        }
+        if (!hasBattery()) {
+            btnSetup.setText("⑤ ألغِ تحسين البطارية (غير إلزامي)");
+            if (askOnce("battery")) openBattery();
+            return;
+        }
+        // ✔ اكتمل كل شيء
+        Prefs.setBool("setting_up", false);
+        asked.clear();
+        btnSetup.setText("✔ جاهز — اضغط الدائرة العائمة وتكلّم");
+        VoiceService.start(this);
+        if (!BubbleService.active) {
+            try { startService(new Intent(this, BubbleService.class)); } catch (Throwable ignored) { }
+        }
+        Ui.toastLong("✔ كل شيء جاهز\nتكلّم… وعند صمتك 4 ثوانٍ أنفّذ فوراً بضغطات حقيقية");
+        refresh();
+    }
+
+    private final java.util.HashSet<String> asked = new java.util.HashSet<String>();
+
+    /** نافذة النماذج: تشرح المحرّكين المجانيين وتفتح التحميل الحقيقي */
+    private void modelsDialog() {
+        final String[] items = new String[] {
+                "🎙  تحميل نموذج الصوت (يعمل بأي لغة، بدون إنترنت)",
+                "🧠  تفعيل العقل المجاني (يضغط ويتنقّل داخل أي تطبيق)",
+                "ℹ  ما الفرق؟ اشرح لي ببساطة"
+        };
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("النماذج المجانية")
+                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        if (which == 0) downloadVoiceModel();
+                        else if (which == 1) {
+                            startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                            Ui.toastLong("اختر مزوّداً مجانياً (Gemini أو Groq) ← الصق المفتاح المجاني ← حفظ");
+                        } else explainModels();
+                    }
+                })
+                .setNegativeButton("إغلاق", null)
+                .show();
+    }
+
+    private void explainModels() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("كيف يعمل بدون أي دفع؟")
+                .setMessage("1) نموذج الصوت: هو محرّك التعرّف على الكلام داخل أندرويد نفسه (Google). "
+                        + "بتحميل حزمة لغتك مرة واحدة يفهمك بدون إنترنت وبأي لغة — مجاناً وبدون مفتاح.\n\n"
+                        + "2) العقل: يضغط ويتنقّل ويطبّق أي إعداد داخل أي تطبيق. يعمل بمزوّد ذكاء اصطناعي مجاني "
+                        + "(Gemini أو Groq يعطيان مفتاحاً مجانياً) — يُخزّن مفتاحك على جهازك فقط.\n\n"
+                        + "بدون مفتاح: تعمل كل الأوامر المباشرة (فتح التطبيقات، النقر، الكتابة، الإعدادات، المسارات) محلياً.")
+                .setPositiveButton("فهمت", null)
+                .show();
+    }
+
+    /** يفتح شاشة تحميل حزمة اللغة الصوتية — تحميل حقيقي */
+    private void downloadVoiceModel() {
+        String[] acts = new String[] {
+                "com.google.android.googlequicksearchbox.OFFLINE_SPEECH_RECOGNITION_SETTINGS",
+                "com.google.android.googlequicksearchbox.OfflineRecognitionSettingsActivity",
+                "com.google.android.apps.gsa.settings.OfflineRecognitionSettingsActivity"
+        };
+        for (String a : acts) {
+            try {
+                Intent i = new Intent(a);
+                i.setPackage("com.google.android.googlequicksearchbox");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                Ui.toastLong("نزّل حزمة لغتك (العربية) — ملف مجاني صغير يعمل بدون إنترنت");
+                return;
+            } catch (Throwable ignored) { }
+        }
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            Ui.toastLong("اختر «التعرّف على الكلام بلا اتصال» ثم نزّل العربية");
+            return;
+        } catch (Throwable ignored) { }
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_LOCALE_SETTINGS));
+            Ui.toastLong("أضف العربية في اللغة ثم نزّل حزمة الصوت من إعدادات Google");
+        } catch (Throwable ignored) {
+            Ui.toast("لم أجد شاشة تحميل حزمة الصوت على هذا الجهاز");
+        }
+    }
+
+    // ================= حركات =================
+    private android.animation.ValueAnimator pulse;
+    private boolean pulsing = false;
+
+    private void pulse(boolean on) {
+        if (on == pulsing) return;
+        pulsing = on;
+        if (pulse != null) { pulse.cancel(); pulse = null; }
+        if (!on) { micButton.setScaleX(1f); micButton.setScaleY(1f); return; }
+        pulse = android.animation.ValueAnimator.ofFloat(1f, 1.07f);
+        pulse.setDuration(700);
+        pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        pulse.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                float v = (Float) a.getAnimatedValue();
+                micButton.setScaleX(v);
+                micButton.setScaleY(v);
+            }
+        });
+        pulse.start();
+    }
+
+    /** يعيد true مرة واحدة فقط في كل جلسة إعداد (لكي لا تتكرر النوافذ بلا نهاية) */
+    private boolean askOnce(String key) {
+        return asked.add(key);
     }
 
     private void toggleMic() {

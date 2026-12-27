@@ -11,6 +11,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageView;
+import android.animation.ValueAnimator;
+import android.os.Handler;
+import android.os.Looper;
 
 /** فقاعة عائمة للوصول السريع (اختيارية) */
 public class BubbleService extends Service {
@@ -20,6 +23,9 @@ public class BubbleService extends Service {
     private WindowManager wm;
     private ImageView bubble;
     private WindowManager.LayoutParams lp;
+    private ValueAnimator breathe;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private boolean liveState = false;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -98,6 +104,8 @@ public class BubbleService extends Service {
         try {
             wm.addView(bubble, lp);
             active = true;
+            startBreathe();
+            startStateLoop();
             Tracker.log("الفقاعة العائمة ظهرت");
         } catch (Throwable t) {
             Tracker.log("تعذر إظهار الفقاعة: " + t);
@@ -105,9 +113,47 @@ public class BubbleService extends Service {
         }
     }
 
+    /** نبض مستمر حتى تكون الفقاعة «حيّة» وواضحة على أي شاشة */
+    private void startBreathe() {
+        if (breathe != null) return;
+        breathe = ValueAnimator.ofFloat(1f, 1.10f);
+        breathe.setDuration(900);
+        breathe.setRepeatCount(ValueAnimator.INFINITE);
+        breathe.setRepeatMode(ValueAnimator.REVERSE);
+        breathe.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator a) {
+                float v = (Float) a.getAnimatedValue();
+                if (bubble != null) { bubble.setScaleX(v); bubble.setScaleY(v); }
+            }
+        });
+        breathe.start();
+    }
+
+    /** متابعة حالة الاستماع: لون + شفافية */
+    private void startStateLoop() {
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    boolean live = VoiceService.isListening();
+                    if (live != liveState) {
+                        liveState = live;
+                        bubble.setBackgroundResource(live ? R.drawable.bg_bubble_live : R.drawable.bg_bubble);
+                        bubble.setAlpha(live ? 1f : 0.92f);
+                    }
+                } catch (Throwable ignored) { }
+                h.postDelayed(this, 500);
+            }
+        }, 500);
+    }
+
     private void toggle() {
         try {
             if (VoiceService.running()) {
+                if (!VoiceService.isListening()) {
+                    Ui.toast("تكلّم الآن… وعند صمتك 4 ثوانٍ أنفّذ فوراً");
+                }
                 if (VoiceService.isListening()) {
                     VoiceService.pause();
                     bubble.setAlpha(0.55f);
@@ -125,6 +171,8 @@ public class BubbleService extends Service {
     @Override
     public void onDestroy() {
         active = false;
+        h.removeCallbacksAndMessages(null);
+        if (breathe != null) { breathe.cancel(); breathe = null; }
         try {
             if (wm != null && bubble != null) wm.removeView(bubble);
         } catch (Throwable ignored) { }

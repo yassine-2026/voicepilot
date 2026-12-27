@@ -37,6 +37,10 @@ NAME="VoicePilot"
 rm -rf "$OUT"
 mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
+VCODE=$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' "$SRC/AndroidManifest.xml" | head -1)
+VNAME=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$SRC/AndroidManifest.xml" | head -1)
+echo "version: $VNAME ($VCODE)"
+
 echo "[1/6] تجميع الموارد..."
 "$BT/aapt2" compile --dir "$SRC/res" -o "$OUT/res/res.zip"
 
@@ -48,8 +52,8 @@ echo "[2/6] ربط الموارد وتوليد R.java..."
   --java "$OUT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 2 \
-  --version-name 1.1.0 \
+  --version-code "${VCODE:-1}" \
+  --version-name "${VNAME:-1.0.0}" \
   --auto-add-overlay \
   -R "$OUT/res/res.zip"
 

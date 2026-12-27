@@ -45,6 +45,32 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/btnSetup"
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_btn_primary"
+            android:clickable="true"
+            android:gravity="center"
+            android:text="▶  تشغيل بضغطة واحدة (كل الصلاحيات + الدائرة العائمة)"
+            android:textColor="#06121C"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnModels"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_btn_ghost"
+            android:clickable="true"
+            android:gravity="center"
+            android:text="⬇  تحميل النماذج المجانية (الصوت + العقل)"
+            android:textColor="#7FE3C0"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/warnBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

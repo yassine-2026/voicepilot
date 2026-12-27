@@ -126,6 +126,17 @@ public class DiagnosticsActivity extends Activity {
         root.addView(button("⑤ اختبار التعرّف الصوتي (قل: افتح الإعدادات)", ACCENT, 0xFF06121C, new Runnable() {
             public void run() { testVoice(); }
         }));
+        root.addView(row(
+            button("⑥ افتح Google Play", CARD, TEXT, new Runnable() {
+                public void run() { testPlay(); }
+            }),
+            button("⑦ فعّل التنقل بالإيماءات", CARD, TEXT, new Runnable() {
+                public void run() { testGestures(); }
+            })
+        ));
+        root.addView(button("⑧ ابدأ الإعداد بضغطة واحدة (كل الصلاحيات)", ACCENT, 0xFF06121C, new Runnable() {
+            public void run() { startActivity(new Intent(DiagnosticsActivity.this, MainActivity.class)); }
+        }));
 
         root.addView(sectionTitle("السجل"));
         root.addView(button("مشاركة ملف السجل (واتساب/تيليجرام)", CARD, TEXT, new Runnable() {
@@ -251,6 +262,19 @@ public class DiagnosticsActivity extends Activity {
         boolean svc = VoiceService.running();
         items.add(new Item("خدمة الاستماع تعمل", svc, svc ? "تعمل" : "متوقفة — اضغط زر الميكروفون في الشاشة الرئيسية"));
 
+        boolean bubble = BubbleService.active;
+        items.add(new Item("الدائرة العائمة", bubble,
+                bubble ? "ظاهرة الآن ✔" : (overlay ? "غير ظاهرة — اضغط «الدائرة العائمة» في الرئيسية" : "تحتاج إذن الظهور فوق التطبيقات")));
+
+        int silence = Prefs.num("silence_ms", 4000);
+        items.add(new Item("التنفيذ عند الصمت", true,
+                silence + " مللي ثانية (4 ثوانٍ) — تتكلّم ثم تصمت فيُنفّذ فوراً"));
+
+        boolean brain = !Ar.empty(Prefs.aiKey()) || Prefs.aiBase().contains("192.168") || Prefs.aiBase().contains("localhost");
+        items.add(new Item("العقل / الوكيل الذكي", true,
+                brain ? "مفعّل — ينفّذ أوامر معقدة خطوة بخطوة"
+                      : "غير مفعّل: الأوامر المباشرة والمسارات تعمل، وللأوامر المعقّدة أضف مفتاحاً مجانياً من الإعدادات"));
+
         boolean ttsOk = false;
         String ttsDetail = "غير مهيأ";
         try {
@@ -350,6 +374,18 @@ public class DiagnosticsActivity extends Activity {
         Speaker.init(this);
         Speaker.speak("اختبار النطق: واحد، اثنان، ثلاثة");
         Ui.toast("إن لم تسمع صوتاً: ثبّت محرك نطق عربي من إعدادات النظام");
+    }
+
+    /** اختبار حقيقي: يجب أن يفتح متجر Google Play نفسه (ليس جوجل ولا كروم) */
+    private void testPlay() {
+        Brain.handle("افتح google play", null);
+        Ui.toast("راقب: يجب أن يُفتح متجر Google Play");
+    }
+
+    /** اختبار حقيقي: يجب أن يدخل الإعدادات ويضغط الخطوات حتى خيار التنقل بالإيماءات */
+    private void testGestures() {
+        Brain.handle("فعّل التنقل بالإيماءات", null);
+        Ui.toast("راقب: سيدخل الإعدادات ويضغط الخطوات بنفسه");
     }
 
     private void testVoice() {
