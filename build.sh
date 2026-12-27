@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# بناء APK بدون Gradle (aapt2 + javac + d8 + apksigner)
+set -euo pipefail
+
+SDK="${ANDROID_SDK_ROOT:-$HOME/.cache/android-sdk}"
+# اكتشاف تلقائي لأحدث نسخة متاحة (يعمل محلياً وعلى GitHub Actions)
+BT="${ANDROID_BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)}"
+PLATFORM="${ANDROID_PLATFORM:-$(ls "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)}"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+SRC="$ROOT/app/src/main"
+OUT="$ROOT/build"
+NAME="VoicePilot"
+
+[ -x "$BT/aapt2" ] || { echo "Android SDK غير موجود في $SDK (نزّل build-tools و platform)"; exit 1; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex"
+
+echo "[1/6] تجميع الموارد..."
+"$BT/aapt2" compile --dir "$SRC/res" -o "$OUT/res/res.zip"
+
+echo "[2/6] ربط الموارد وتوليد R.java..."
+"$BT/aapt2" link \
+  -o "$OUT/base.apk" \
+  -I "$PLATFORM" \
+  --manifest "$SRC/AndroidManifest.xml" \
+  --java "$OUT/gen" \
+  --min-sdk-version 24 \
+  --target-sdk-version 34 \
+  --version-code 1 \
+  --version-name 1.0 \
+  --auto-add-overlay \
+  -R "$OUT/res/res.zip"
+
+echo "[3/6] تجميع كود Java..."
+find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
+javac -nowarn -source 8 -target 8 \
+  -bootclasspath "$PLATFORM" -classpath "$PLATFORM" \
+  -encoding UTF-8 -d "$OUT/classes" @"$OUT/sources.txt" 2>&1 | grep -v 'bootstrap class path' || true
+
+if [ ! -f "$OUT/classes/com/voicepilot/app/MainActivity.class" ]; then
+  echo "فشل تجميع Java"; exit 1
+fi
+
+echo "[4/6] توليد classes.dex..."
+"$BT/d8" --release --min-api 24 --lib "$PLATFORM" \
+  --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
+
+echo "[5/6] تجميع APK..."
+cp "$OUT/base.apk" "$OUT/unsigned.apk"
+(cd "$OUT/dex" && zip -q -X "$OUT/unsigned.apk" classes.dex)
+"$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+
+echo "[6/6] التوقيع..."
+KS="$ROOT/keystore/voicepilot.jks"
+if [ ! -f "$KS" ]; then
+  mkdir -p "$ROOT/keystore"
+  keytool -genkeypair -v -keystore "$KS" -alias voicepilot \
+    -keyalg RSA -keysize 2048 -validity 10950 \
+    -storepass voicepilot -keypass voicepilot \
+    -dname "CN=VoicePilot, OU=App, O=VoicePilot, L=Algiers, C=DZ" >/dev/null 2>&1
+fi
+
+"$BT/apksigner" sign --ks "$KS" --ks-pass pass:voicepilot --key-pass pass:voicepilot \
+  --v1-signing-enabled true --v2-signing-enabled true \
+  --out "$ROOT/$NAME.apk" "$OUT/aligned.apk"
+
+"$BT/apksigner" verify --print-certs "$ROOT/$NAME.apk" | head -3
+echo "✔ تم إنشاء: $ROOT/$NAME.apk"
+ls -lh "$ROOT/$NAME.apk"

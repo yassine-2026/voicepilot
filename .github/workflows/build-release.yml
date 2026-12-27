@@ -1,0 +1,65 @@
+name: بناء APK وإصدار
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: جلب المصدر
+        uses: actions/checkout@v4
+
+      - name: تهيئة Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: تهيئة Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: تثبيت مكوّنات SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: اختبار محلّل الأوامر (68 حالة)
+        run: |
+          chmod +x test.sh build.sh
+          ./test.sh
+
+      - name: بناء APK موقّع
+        run: ./build.sh
+
+      - name: بصمة الملف
+        run: sha256sum VoicePilot.apk | tee SHA256.txt
+
+      - name: رفع الـ APK كمخرَج للبناء
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoicePilot-apk
+          path: VoicePilot.apk
+
+      - name: إنشاء الإصدار وإرفاق الـ APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: المساعد الصوتي ${{ github.ref_name }}
+          files: |
+            VoicePilot.apk
+            SHA256.txt
+          body: |
+            ## المساعد الصوتي — VoicePilot ${{ github.ref_name }}
+
+            تطبيق أندرويد للتحكم الكامل بالجهاز بالصوت: فتح التطبيقات، النقر، الكتابة، التمرير، قراءة الشاشة، واتساب، مكالمات، ماكرو.
+
+            **التثبيت:** نزّل `VoicePilot.apk` من الأسفل ← اسمح بالتثبيت من مصادر غير معروفة ← افتح التطبيق وفعّل: الميكروفون، خدمة الوصول، الظهور فوق التطبيقات، الإشعارات، إلغاء تحسين البطارية.
+
+            - أندرويد 7.0+ (API 24) — الهدف 14 (API 34)
+            - أوامر عربية/دارجة/إنجليزية — بلا إنترنت
+            - البصمة SHA-256 في ملف SHA256.txt

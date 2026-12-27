@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.voicepilot.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.voicepilot.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("../keystore/voicepilot.jks")
+            storePassword "voicepilot"
+            keyAlias "voicepilot"
+            keyPassword "voicepilot"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+// لا توجد أي مكتبات خارجية: التطبيق يستخدم واجهات أندرويد الرسمية فقط
+dependencies { }

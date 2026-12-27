@@ -1,0 +1,54 @@
+package com.voicepilot.app;
+
+/** ثوابت الأوامر */
+public final class A {
+    public static final String OPEN_APP = "open_app";
+    public static final String CLOSE_APP = "close_app";
+    public static final String CLICK = "click";
+    public static final String CLICK_INDEX = "click_index";
+    public static final String LONG_PRESS = "long_press";
+    public static final String TAP_ZONE = "tap_zone";
+    public static final String TYPE = "type";
+    public static final String CLEAR = "clear";
+    public static final String ENTER = "enter";
+    public static final String SEARCH = "search";
+    public static final String SEARCH_IN = "search_in";
+    public static final String SCROLL_UP = "scroll_up";
+    public static final String SCROLL_DOWN = "scroll_down";
+    public static final String SCROLL_TOP = "scroll_top";
+    public static final String SCROLL_BOTTOM = "scroll_bottom";
+    public static final String SWIPE = "swipe";
+    public static final String BACK = "back";
+    public static final String HOME = "home";
+    public static final String RECENTS = "recents";
+    public static final String NOTIF = "notif";
+    public static final String QUICK = "quick";
+    public static final String LOCK = "lock";
+    public static final String POWER = "power";
+    public static final String READ = "read";
+    public static final String VOL_UP = "vol_up";
+    public static final String VOL_DOWN = "vol_down";
+    public static final String MUTE = "mute";
+    public static final String BRIGHT_UP = "bright_up";
+    public static final String BRIGHT_DOWN = "bright_down";
+    public static final String WIFI = "wifi";
+    public static final String BT = "bt";
+    public static final String AIRPLANE = "airplane";
+    public static final String LOCATION = "location";
+    public static final String DATA = "data";
+    public static final String SETTINGS = "settings_page";
+    public static final String URL = "url";
+    public static final String CALL = "call";
+    public static final String WHATSAPP = "whatsapp";
+    public static final String PHOTO = "photo";
+    public static final String WAIT = "wait";
+    public static final String REPEAT = "repeat";
+    public static final String MACRO_RUN = "macro_run";
+    public static final String LANG = "lang";
+    public static final String MEDIA = "media";
+    public static final String STOP = "stop";
+    public static final String START = "start";
+    public static final String HELP = "help";
+    public static final String AI = "ai";
+    public static final String UNKNOWN = "unknown";
+}

@@ -1,0 +1,87 @@
+import com.voicepilot.app.*;
+import java.util.*;
+
+public class ParserTest {
+    static int pass = 0, fail = 0;
+    static void t(String input, String expect) {
+        List<Cmd> l = Parser.parse(input);
+        StringBuilder sb = new StringBuilder();
+        for (Cmd c : l) sb.append(c.action).append(Ar.empty(c.arg)?"":"("+c.arg+(Ar.empty(c.arg2)?"":"|"+c.arg2)+")").append(c.num!=0?"#"+c.num:"").append(" ");
+        String got = sb.toString().trim();
+        boolean ok = got.startsWith(expect);
+        if (ok) pass++; else fail++;
+        System.out.println((ok ? "  ok  " : "  FAIL") + " | " + input + "  =>  " + got + (ok ? "" : "   (توقعت: " + expect + ")"));
+    }
+    public static void main(String[] a) {
+        t("افتح واتساب", "open_app(واتساب)");
+        t("افتح تطبيق يوتيوب", "open_app(يوتيوب)");
+        t("شغّل الكاميرا", "open_app(الكاميرا)");
+        t("اضغط على إرسال", "click(إرسال)");
+        t("انقر على زر البحث", "click(زر البحث)");
+        t("اضغط مطولا على الصورة", "long_press(الصورة)");
+        t("اكتب السلام عليكم", "type(السلام عليكم)");
+        t("اكتب في خانة البحث القرآن الكريم", "type(القرآن الكريم)");
+        t("امسح النص", "clear");
+        t("مرر لأسفل", "scroll_down");
+        t("مرر لأعلى", "scroll_up");
+        t("أعلى الصفحة", "scroll_top");
+        t("رجوع", "back");
+        t("الشاشة الرئيسية", "home");
+        t("التطبيقات الحديثة", "recents");
+        t("الإشعارات", "notif");
+        t("اقرأ الشاشة", "read");
+        t("زد الصوت", "vol_up");
+        t("أنقص الصوت", "vol_down");
+        t("اكتم", "mute");
+        t("زد السطوع", "bright_up");
+        t("افتح الواي فاي", "wifi");
+        t("البلوتوث", "bt");
+        t("ابحث عن مطاعم في تلمسان", "search(مطاعم في تلمسان)");
+        t("ابحث في يوتيوب عن القرآن الكريم", "search_in(يوتيوب|القرآن الكريم)");
+        t("شغل فيديو القرآن الكريم", "search_in(youtube|القرآن الكريم)");
+        t("افتح الرابط google.com", "url(google.com)");
+        t("اتصل بـ 0555555555", "call(0555555555)");
+        t("التقط صورة", "photo");
+        t("انتظر 3 ثواني", "wait#3");
+        t("انتظر", "wait#2");
+        t("كرر", "repeat");
+        t("مساعدة", "help");
+        t("توقف", "stop");
+        t("ارسل واتساب إلى محمد: السلام عليكم", "whatsapp(محمد|السلام عليكم)");
+        t("أرسل رسالة الى أمي نصها أنا بخير", "whatsapp(أمي|أنا بخير)");
+        t("افتح واتساب ثم ابحث عن محمد ثم اضغط على الأول", "open_app(واتساب) search(محمد) click_index");
+        t("اضغط على الثاني", "click_index");
+        t("اضغط على النتيجة الثالثة", "click_index");
+        t("اضغط في الوسط", "tap_zone(الوسط)");
+        t("اقفل الشاشة", "lock");
+        t("نفذ ماكرو صباحي", "macro_run(صباحي)");
+        t("حول اللغة إلى الإنجليزية", "lang(الإنجليزية)");
+        t("شغل الموسيقى", "media(play)");
+        t("التالي", "media(next)");
+        t("اخفض الصوت", "vol_down");
+        t("open whatsapp", "open_app(whatsapp)");
+        t("click send", "click(send)");
+        t("type hello world", "type(hello world)");
+        t("scroll down", "scroll_down");
+        t("go back", "back");
+        t("read screen", "read");
+        t("سوي قهوة", "unknown(سوي قهوة)");
+        t("حل واتساب", "open_app(واتساب)");
+        t("افتحلي يوتيوب", "open_app(يوتيوب)");
+        t("دوس على إرسال", "click(إرسال)");
+        t("سكر التطبيق", "close_app(التطبيق)");
+        t("عاود", "repeat");
+        t("نزل", "scroll_down");
+        t("طلع", "scroll_up");
+        t("زيد الصوت", "vol_up");
+        t("نقص الصوت", "vol_down");
+        t("قلب على مطعم", "search(مطعم)");
+        t("دير بحث على الطقس", "search(الطقس)");
+        t("اضغط على زر الإرسال", "click(زر الإرسال)");
+        t("روح للرئيسية", "home");
+        t("ارسل واتساب لمحمد: كيف حالك", "whatsapp(محمد|كيف حالك)");
+        t("ابعث رسالة إلى علي على واتساب نصها وصلت", "whatsapp(علي|وصلت)");
+        System.out.println("\nالنجاح: " + pass + "   الفشل: " + fail);
+        System.exit(fail == 0 ? 0 : 1);
+    }
+}

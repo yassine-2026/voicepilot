@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">المساعد الصوتي</string>
+    <string name="settings">الإعدادات</string>
+    <string name="macros">الماكرو (التسلسلات)</string>
+
+    <string name="accessibility_label">المساعد الصوتي — التحكم بالشاشة</string>
+    <string name="accessibility_description">تسمح هذه الخدمة للمساعد الصوتي بالنقر والتمرير وكتابة النص وفتح التطبيقات على جهازك عندما تعطيه أمراً صوتياً. لا يتم إرسال أي شيء إلى الإنترنت إلا إذا فعّلت \"الوضع الذكي\".</string>
+
+    <string name="status">الحالة</string>
+    <string name="ready">جاهز</string>
+    <string name="listening">أستمع… تكلّم الآن</string>
+    <string name="paused">متوقف مؤقتاً</string>
+    <string name="stopped">متوقف</string>
+    <string name="start">تشغيل الاستماع</string>
+    <string name="stop">إيقاف الاستماع</string>
+    <string name="transcript_hint">ما سمعته…</string>
+
+    <string name="perm_title">الأذونات المطلوبة</string>
+    <string name="perm_mic">الميكروفون</string>
+    <string name="perm_access">خدمة الوصول (للنقر والتحكم)</string>
+    <string name="perm_overlay">الظهور فوق التطبيقات (الفقاعة العائمة)</string>
+    <string name="perm_notif">الإشعارات (لتشغيل الخدمة في الخلفية)</string>
+    <string name="perm_battery">إلغاء تحسين البطارية (لمنع الإيقاف)</string>
+    <string name="granted">ممنوح ✔</string>
+    <string name="missing">غير ممنوح — اضغط للتفعيل</string>
+    <string name="open">فتح</string>
+
+    <string name="cmd_hint">اكتب أمراً لتجربته بدون صوت…</string>
+    <string name="run">نفّذ</string>
+    <string name="examples">أمثلة الأوامر</string>
+    <string name="log">السجل</string>
+    <string name="bubble">الفقاعة العائمة</string>
+    <string name="clear_log">تفريغ السجل</string>
+
+    <string name="examples_title">أمثلة على الأوامر</string>
+    <string name="examples_text">افتح واتساب\nافتح يوتيوب ثم ابحث عن القرآن الكريم\nاضغط على إرسال\nاكتب السلام عليكم\nمرر لأسفل\nرجوع\nالشاشة الرئيسية\nالتطبيقات الحديثة\nاقرأ الشاشة\nارفع الصوت / أنقص الصوت / اكتم الصوت\nالتقط صورة\nاتصل بـ 0555555555\nافتح الرابط example.com\nانتظر 2 ثانية\nكرر\nمساعدة\n\nبالإنجليزية أيضاً:\nopen whatsapp, click send, type hello, scroll down, go back, read screen.</string>
+
+    <string name="language">لغة الأوامر</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">الإنجليزية</string>
+    <string name="lang_auto">تلقائي (عربي + إنجليزي)</string>
+    <string name="wake_word">كلمة التنبيه (اتركها فارغة للاستماع الدائم)</string>
+    <string name="tts">النطق الصوتي للردود</string>
+    <string name="tts_speed">سرعة النطق</string>
+    <string name="ai_title">الوضع الذكي (اختياري)</string>
+    <string name="ai_desc">يفهم الأوامر المركّبة بلغة طبيعية عبر خدمة ذكاء اصطناعي. يحتاج مفتاح API. إن تركته فارغاً يعمل التطبيق بالكامل محلياً وبدون إنترنت.</string>
+    <string name="ai_key">مفتاح API</string>
+    <string name="ai_model">الموديل</string>
+    <string name="ai_base">عنوان الخدمة (OpenAI متوافق)</string>
+    <string name="save">حفظ</string>
+    <string name="saved">تم الحفظ</string>
+
+    <string name="macro_name">اسم الماكرو</string>
+    <string name="macro_steps">الخطوات (أمر في كل سطر)</string>
+    <string name="add_macro">إضافة / تحديث ماكرو</string>
+    <string name="no_macros">لا توجد ماكروات بعد</string>
+    <string name="delete">حذف</string>
+    <string name="run_macro">تشغيل</string>
+    <string name="macro_hint">مثال:\nافتح واتساب\nانتظر 2\nاضغط على البحث\nاكتب محمد</string>
+
+    <string name="boot_auto">التشغيل التلقائي بعد إعادة تشغيل الجهاز</string>
+    <string name="notif_channel">الاستماع الصوتي</string>
+    <string name="notif_title">المساعد الصوتي يعمل</string>
+    <string name="notif_text">اضغط للعودة إلى التطبيق</string>
+    <string name="notif_stop">إيقاف</string>
+    <string name="need_access">يجب تفعيل خدمة الوصول أولاً</string>
+    <string name="need_mic">يجب منح إذن الميكروفون أولاً</string>
+    <string name="unknown_cmd">لم أفهم الأمر، قل مساعدة لعرض الأمثلة</string>
+    <string name="done">تم</string>
+</resources>
