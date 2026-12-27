@@ -3,9 +3,23 @@
 set -euo pipefail
 
 SDK="${ANDROID_SDK_ROOT:-$HOME/.cache/android-sdk}"
-# اكتشاف تلقائي لأحدث نسخة متاحة (يعمل محلياً وعلى GitHub Actions)
-BT="${ANDROID_BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)}"
-PLATFORM="${ANDROID_PLATFORM:-$(ls "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1)}"
+# اكتشاف المكوّنات: نفضّل نسخة targetSdk المذكورة في المانيفست (34) على أي نسخة تجريبية
+SELF="$(cd "$(dirname "$0")" && pwd)"
+MANIFEST="$SELF/app/src/main/AndroidManifest.xml"
+TARGET=$(grep -o 'android:targetSdkVersion="[0-9]*"' "$MANIFEST" | grep -o '[0-9]*' | head -1)
+TARGET=${TARGET:-34}
+
+BT="${ANDROID_BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)}"
+
+if [ -n "${ANDROID_PLATFORM:-}" ] && [ -f "${ANDROID_PLATFORM}" ]; then
+  PLATFORM="$ANDROID_PLATFORM"
+elif [ -f "$SDK/platforms/android-$TARGET/android.jar" ]; then
+  PLATFORM="$SDK/platforms/android-$TARGET/android.jar"
+else
+  PLATFORM=$(ls "$SDK"/platforms/android-*/android.jar 2>/dev/null | grep -E '/android-[0-9]+/android\.jar$' | sort -V | tail -1)
+fi
+echo "build-tools: $BT"
+echo "platform   : $PLATFORM"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 SRC="$ROOT/app/src/main"
 OUT="$ROOT/build"
