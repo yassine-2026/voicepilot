@@ -9,7 +9,14 @@ MANIFEST="$SELF/app/src/main/AndroidManifest.xml"
 TARGET=$(grep -o 'android:targetSdkVersion="[0-9]*"' "$MANIFEST" | grep -o '[0-9]*' | head -1)
 TARGET=${TARGET:-34}
 
-BT="${ANDROID_BUILD_TOOLS:-$(ls -d "$SDK"/build-tools/* 2>/dev/null | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)}"
+# نفضّل build-tools المطابقة لنسخة targetSdk (34.0.0) لتوافق بيانات APK
+if [ -n "${ANDROID_BUILD_TOOLS:-}" ] && [ -x "${ANDROID_BUILD_TOOLS}/aapt2" ]; then
+  BT="$ANDROID_BUILD_TOOLS"
+elif [ -x "$SDK/build-tools/$TARGET.0.0/aapt2" ]; then
+  BT="$SDK/build-tools/$TARGET.0.0"
+else
+  BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+fi
 
 if [ -n "${ANDROID_PLATFORM:-}" ] && [ -f "${ANDROID_PLATFORM}" ]; then
   PLATFORM="$ANDROID_PLATFORM"
