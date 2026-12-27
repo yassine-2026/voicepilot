@@ -57,6 +57,9 @@ public final class Prefs {
     public static String aiModel() { return get("ai_model", "gpt-4o-mini"); }
     public static String aiBase() { return get("ai_base", "https://api.openai.com/v1/chat/completions"); }
     public static boolean boot() { return bool("boot", false); }
+    public static boolean offline() { return bool("offline", false); }
+    public static boolean money() { return bool("money", true); }
+    public static String provider() { return get("provider", "gemini"); }
     public static String lastCmd() { return get("last_cmd", ""); }
     public static void setLastCmd(String s) { set("last_cmd", s); }
 }

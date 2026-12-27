@@ -93,6 +93,24 @@
                 android:progress="10" />
 
             <CheckBox
+                android:id="@+id/cbOffline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/offline_rec"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <CheckBox
+                android:id="@+id/cbMoney"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/allow_money"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <CheckBox
                 android:id="@+id/cbBoot"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -126,6 +144,28 @@
                 android:text="@string/ai_desc"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/ai_provider"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+
+            <Spinner
+                android:id="@+id/spinnerProvider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/free_hint"
+                android:textColor="@color/accent"
+                android:textSize="11sp" />
 
             <CheckBox
                 android:id="@+id/cbAi"

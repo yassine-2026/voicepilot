@@ -68,4 +68,11 @@
     <string name="need_mic">يجب منح إذن الميكروفون أولاً</string>
     <string name="unknown_cmd">لم أفهم الأمر، قل مساعدة لعرض الأمثلة</string>
     <string name="done">تم</string>
+    <string name="diag">فحص وتشخيص</string>
+    <string name="share_log">مشاركة السجل</string>
+    <string name="warn_access">⚠ خدمة الوصول غير مفعّلة — بدونها لن أستطيع النقر أو فتح التطبيقات. اضغط هنا للتفعيل.</string>
+    <string name="ai_provider">مزوّد الذكاء الاصطناعي</string>
+    <string name="offline_rec">تفضيل التعرّف دون اتصال</string>
+    <string name="allow_money">السماح بأوامر الشراء المالية (تتطلب قول «أكد»)</string>
+    <string name="free_hint">مفاتيح مجانية: Gemini من aistudio.google.com/apikey — Groq من console.groq.com/keys — OpenRouter موديلات :free</string>
 </resources>

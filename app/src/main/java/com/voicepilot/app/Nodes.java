@@ -54,6 +54,35 @@ public final class Nodes {
 
     // ---------- البحث ----------
 
+    /** مسافة ليفنشتاين المبسّطة */
+    private static int lev(String a, String b) {
+        int la = a.length(), lb = b.length();
+        if (Math.abs(la - lb) > 4) return 99;
+        int[] prev = new int[lb + 1];
+        int[] cur = new int[lb + 1];
+        for (int j = 0; j <= lb; j++) prev[j] = j;
+        for (int i = 1; i <= la; i++) {
+            cur[0] = i;
+            for (int j = 1; j <= lb; j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                int v = Math.min(Math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+                cur[j] = v;
+            }
+            int[] t = prev; prev = cur; cur = t;
+        }
+        return prev[lb];
+    }
+
+    /** نسبة تشابه 0..100 */
+    private static int sim(String a, String b) {
+        if (a.isEmpty() || b.isEmpty()) return 0;
+        String x = a.length() > 40 ? a.substring(0, 40) : a;
+        String y = b.length() > 40 ? b.substring(0, 40) : b;
+        int d = lev(x, y);
+        int m = Math.max(x.length(), y.length());
+        return Math.max(0, 100 - (d * 100 / m));
+    }
+
     private static int scoreOf(String q, String value) {
         if (value == null || value.isEmpty()) return 0;
         if (value.equals(q)) return 100;
@@ -62,6 +91,11 @@ public final class Nodes {
         if (value.contains(q)) return 66;
         // مطابقة عكسية: الأمر أطول من نص الشاشة (مثال: "زر البحث" مقابل "بحث")
         if (value.length() >= 3 && q.contains(value)) return 54;
+        // مطابقة تقريبية: تتجاوز أخطاء النطق والكتابة
+        if (q.length() >= 4 && value.length() >= 4) {
+            int sm = sim(q, value);
+            if (sm >= 74) return 44 + (sm - 74) / 2;   // 44..57
+        }
         return 0;
     }
 

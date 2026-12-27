@@ -32,23 +32,24 @@ public class VoiceService extends Service implements RecognitionListener {
 
     private static VoiceService inst;
 
-    public interface Ui {
+    public interface Listener {
         void onVoice(boolean listening, String text);
     }
 
-    private static final CopyOnWriteArrayList<Ui> UIS = new CopyOnWriteArrayList<Ui>();
+    private static final CopyOnWriteArrayList<Listener> UIS = new CopyOnWriteArrayList<Listener>();
 
     private SpeechRecognizer sr;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean listening = false;
     private boolean want = true;
     private int langCycle = 0;
+    private String note = "";
 
-    public static void addUi(Ui u) {
+    public static void addUi(Listener u) {
         if (u != null && !UIS.contains(u)) UIS.add(u);
     }
 
-    public static void removeUi(Ui u) {
+    public static void removeUi(Listener u) {
         UIS.remove(u);
     }
 
@@ -175,11 +176,13 @@ public class VoiceService extends Service implements RecognitionListener {
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             Tracker.log("إذن الميكروفون غير ممنوح");
+            Ui.toastLong("⚠ امنح إذن الميكروفون من الشاشة الرئيسية");
             notifyUi(false, "إذن الميكروفون مطلوب");
             return;
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             Tracker.log("لا يوجد محرك تعرّف صوتي مثبت على الجهاز");
+            Ui.toastLong("⚠ لا يوجد محرك تعرّف صوتي على الجهاز — ثبّت تطبيق Google أو ثبّت حزمة اللغة العربية");
             notifyUi(false, "لا يوجد محرك تعرّف صوتي — ثبّت Google");
             return;
         }
@@ -198,6 +201,9 @@ public class VoiceService extends Service implements RecognitionListener {
             i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1600);
             i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1600);
             i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 900);
+            try {
+                i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, Prefs.offline());
+            } catch (Throwable ignored) { }
             sr.startListening(i);
             listening = true;
             notifyUi(true, "");
@@ -290,7 +296,12 @@ public class VoiceService extends Service implements RecognitionListener {
             default:
                 delay = 700;
         }
-        if (m != null) Tracker.log("⚠ " + m);
+        if (m != null) {
+            Tracker.log("⚠ " + m);
+            note = m;
+            Ui.toastLong("⚠ " + m);
+            updateNotif(false);
+        }
         if (want) restart(delay);
         else notifyUi(false, "");
     }
@@ -386,7 +397,8 @@ public class VoiceService extends Service implements RecognitionListener {
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
         b.setContentTitle(getString(R.string.notif_title))
-                .setContentText(isListening ? getString(R.string.listening) : getString(R.string.notif_text))
+                .setContentText(isListening ? getString(R.string.listening)
+                        : (Ar.empty(note) ? getString(R.string.notif_text) : note))
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setOngoing(true)
                 .setContentIntent(pi)
@@ -407,7 +419,7 @@ public class VoiceService extends Service implements RecognitionListener {
         h.post(new Runnable() {
             @Override
             public void run() {
-                for (Ui u : UIS) {
+                for (Listener u : UIS) {
                     try { u.onVoice(lis, text); } catch (Throwable ignored) { }
                 }
             }

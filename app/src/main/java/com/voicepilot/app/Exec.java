@@ -50,6 +50,12 @@ public final class Exec {
             case A.QUICK:
             case A.READ:
                 return 900;
+            case A.TRADE:
+                return 2200;
+            case A.TAP_LOOP:
+                return 700;
+            case A.CLOSE_FULL:
+                return 1200;
             case A.WAIT:
             case A.REPEAT:
                 return 0;
@@ -104,6 +110,12 @@ public final class Exec {
                 case A.PHOTO: return photo(c.num);
                 case A.WAIT: return waitSec(c.num);
                 case A.MEDIA: return media(c.arg);
+                case A.TAP_XY: return tapXY(c.arg);
+                case A.SWIPE_XY: return swipeXY(c.arg);
+                case A.TAP_LOOP: return tapLoop(c.arg, c.num);
+                case A.CLOSE_FULL: return closeFully();
+                case A.CONFIRM: return confirmTap();
+                case A.TRADE: return trade(c.arg);
                 case A.LANG: return setLang(c.arg);
                 case A.HELP: return help();
                 case A.STOP: return "أوقفت الاستماع";
@@ -210,7 +222,10 @@ public final class Exec {
                 Nodes.Match m = ms.get(0);
                 if (Nodes.click(m.node)) return "ضغطت على " + (Ar.empty(m.label) ? target : shortText(m.label));
             }
-            sleep(350);
+            // لم نجده: نمرّر ونبحث مرة أخرى (حتى يجده في أي مكان بالصفحة)
+            if (attempt == 0) { scroll(1); sleep(500); }
+            else if (attempt == 1) { scroll(-2); sleep(500); }
+            else sleep(300);
         }
         return "لم أجد \"" + target + "\" على الشاشة";
     }
@@ -450,6 +465,183 @@ public final class Exec {
         float x1 = right ? a.w * 0.2f : a.w * 0.8f;
         float x2 = right ? a.w * 0.8f : a.w * 0.2f;
         return a.swipe(x1, cy, x2, cy, 250) ? "سحبت " + dir : "تعذر السحب";
+    }
+
+    // ================== لمس حر / ألعاب ==================
+
+    static String tapXY(String spec) {
+        Access a = Access.get();
+        if (a == null) return noAccess();
+        try {
+            String[] p = spec.split(",");
+            float x = Float.parseFloat(p[0].trim());
+            float y = Float.parseFloat(p[1].trim());
+            return a.tap(x, y) ? "لمست " + (int) x + "," + (int) y : "تعذر اللمس";
+        } catch (Throwable t) {
+            return "إحداثيات غير صحيحة";
+        }
+    }
+
+    static String swipeXY(String spec) {
+        Access a = Access.get();
+        if (a == null) return noAccess();
+        try {
+            String[] p = spec.split(",");
+            float x1 = Float.parseFloat(p[0].trim()), y1 = Float.parseFloat(p[1].trim());
+            float x2 = Float.parseFloat(p[2].trim()), y2 = Float.parseFloat(p[3].trim());
+            return a.swipe(x1, y1, x2, y2, 320) ? "سحبت من " + (int) x1 + "," + (int) y1 + " إلى " + (int) x2 + "," + (int) y2
+                    : "تعذر السحب";
+        } catch (Throwable t) {
+            return "إحداثيات غير صحيحة";
+        }
+    }
+
+    static String tapLoop(String target, int times) {
+        Access a = Access.get();
+        if (a == null) return noAccess();
+        if (times < 1) times = 1;
+        if (times > 200) times = 200;
+        int done = 0;
+        for (int i = 0; i < times; i++) {
+            if (Ar.empty(target)) {
+                if (a.tap(a.w / 2f, a.h / 2f)) done++;
+            } else {
+                List<Nodes.Match> ms = Nodes.find(root(), clean(target));
+                if (!ms.isEmpty() && Nodes.click(ms.get(0).node)) done++;
+                else break;
+            }
+            sleep(220);
+        }
+        return Ar.empty(target) ? ("ضغطت " + done + " مرة في الوسط") : ("ضغطت " + done + " مرة على " + shortText(target));
+    }
+
+    // ================== الخروج الكامل ==================
+
+    static String homePackages() {
+        StringBuilder b = new StringBuilder();
+        try {
+            android.content.pm.PackageManager pm = ctx().getPackageManager();
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            java.util.List<android.content.pm.ResolveInfo> ris = pm.queryIntentActivities(i, 0);
+            for (android.content.pm.ResolveInfo ri : ris) {
+                if (ri.activityInfo != null) b.append(ri.activityInfo.packageName).append(',');
+            }
+        } catch (Throwable ignored) { }
+        return b.toString();
+    }
+
+    static boolean isHome(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return true;
+        if (pkg.contains("launcher") || pkg.contains("home") || pkg.contains("com.android.systemui")) return true;
+        return homePackages().contains(pkg + ",");
+    }
+
+    /** الخروج من أي تطبيق/لعبة: رجوع متكرر + الرئيسية + إغلاق البطاقة من «الحديثة» */
+    static String closeFully() {
+        Access a = Access.get();
+        if (a == null) return noAccess();
+        String before = currentPackage();
+        for (int i = 0; i < 8; i++) {
+            String cur = currentPackage();
+            if (isHome(cur)) break;
+            a.global(AccessibilityService.GLOBAL_ACTION_BACK);
+            sleep(400);
+        }
+        a.global(AccessibilityService.GLOBAL_ACTION_HOME);
+        sleep(500);
+
+        // إغلاق فعلي للتطبيق من قائمة التطبيقات الحديثة
+        if (!Ar.empty(before) && !isHome(before)) {
+            a.global(AccessibilityService.GLOBAL_ACTION_RECENTS);
+            sleep(900);
+            a.swipe(a.w * 0.5f, a.h * 0.55f, a.w * 0.5f, a.h * 0.08f, 260);
+            sleep(700);
+            a.global(AccessibilityService.GLOBAL_ACTION_HOME);
+            sleep(400);
+        }
+        Tracker.log("خرجت من " + before);
+        return "خرجت من التطبيق وأغلقته";
+    }
+
+    // ================== التأكيد والشراء ==================
+
+    static String confirmTap() {
+        Access a = Access.get();
+        if (a == null) return noAccess();
+        if (!Prefs.bool("money", true)) return "الأوامر المالية معطّلة من الإعدادات";
+        String[] labels = {"تأكيد", "تاكيد", "تأكيد الشراء", "confirm", "شراء", "buy", "نعم", "yes", "موافق", "ok", "إرسال", "send"};
+        for (String k : labels) {
+            List<Nodes.Match> ms = Nodes.find(root(), k);
+            if (!ms.isEmpty() && Nodes.click(ms.get(0).node)) {
+                Tracker.log("ضغطت التأكيد: " + k);
+                return "ضغطت «" + k + "» — تحقّق من الشاشة";
+            }
+        }
+        return "لم أجد زر تأكيد على الشاشة";
+    }
+
+    static Apps.Info findTradingApp() {
+        String[] keys = {"تداول", "تداولات", "بورصه", "بورصة", "اسهم", "trading", "trade", "broker", "forex",
+                "binance", "etoro", "xtb", "quotex", "pocket option", "iq option", "plus500", "metatrader",
+                "exness", "xm", "trading212", "olymptrade", "thndr", "baraka", "stake", "invest"};
+        java.util.List<Apps.Info> all = Apps.list(ctx());
+        for (Apps.Info in : all) {
+            String lbl = Ar.norm(in.label), pkg = in.pkg.toLowerCase();
+            for (String k : keys) {
+                String kk = Ar.norm(k);
+                if (lbl.contains(kk) || pkg.contains(k)) return in;
+            }
+        }
+        return null;
+    }
+
+    /** فتح تطبيق التداول والبحث عن السهم والوصول لزر الشراء (يتوقف قبل التأكيد النهائي) */
+    static String trade(String symbol) {
+        if (Ar.empty(symbol)) return "قل اسم السهم أو رمزه";
+        Apps.Info app = findTradingApp();
+        if (app == null) {
+            return "لم أجد تطبيق تداول مثبتاً — قل: افتح <اسم التطبيق> ثم:اشتري سهم <الرمز>";
+        }
+        if (Apps.launch(ctx(), app.pkg)) {
+            sleep(3200);
+        } else {
+            return "تعذر فتح " + app.label;
+        }
+
+        // البحث عن السهم
+        AccessibilityNodeInfo r = root();
+        AccessibilityNodeInfo f = Nodes.focusedInput(r);
+        if (f == null) f = Nodes.firstEditable(r);
+        if (f == null) {
+            List<Nodes.Match> s = Nodes.find(r, "بحث");
+            if (s.isEmpty()) s = Nodes.find(r, "search");
+            if (!s.isEmpty()) {
+                Nodes.click(s.get(0).node);
+                sleep(1000);
+            }
+            f = Nodes.focusedInput(root());
+        }
+        if (f != null) {
+            Nodes.setText(f, symbol);
+            sleep(1800);
+        }
+
+        // اختيار أول نتيجة
+        clickIndex(1);
+        sleep(2200);
+
+        // زر الشراء
+        String[] buy = {"شراء", "buy", "trade", "تداول", "اشتري"};
+        boolean opened = false;
+        for (String k : buy) {
+            List<Nodes.Match> ms = Nodes.find(root(), k);
+            if (!ms.isEmpty() && Nodes.click(ms.get(0).node)) { opened = true; break; }
+        }
+        sleep(1500);
+        if (opened) {
+            return "فتحت الشراء لـ " + symbol + " — قل «أكد» لأضغط زر التأكيد النهائي، أو أكمل يدوياً";
+        }
+        return "لم أجد زر الشراء — الصفحة مفتوحة على " + symbol + "، أكمل يدوياً";
     }
 
     // ================== النظام ==================

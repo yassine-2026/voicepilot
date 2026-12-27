@@ -59,6 +59,23 @@ public final class Parser {
         return v;
     }
 
+    /** استخراج حتى 4 مجموعات من مطابقة regex */
+    private static String[] graw(String t, String regex) {
+        String n = Ar.norm(t);
+        try {
+            Matcher m = Pattern.compile(Ar.fold(regex), F).matcher(n);
+            if (!m.find()) return null;
+            int gc = m.groupCount();
+            String[] out = new String[gc];
+            for (int i = 1; i <= gc; i++) {
+                out[i - 1] = (m.group(i) == null) ? "" : t.substring(m.start(i), m.end(i)).trim();
+            }
+            return out;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     private static boolean eq(String n, String... alts) {
         for (String a : alts) if (n.equals(N(a))) return true;
         return false;
@@ -344,6 +361,46 @@ public final class Parser {
             c = new Cmd(A.MEDIA, "prev"); c.raw = t; return c;
         }
 
+        // ------- الخروج الكامل من أي تطبيق -------
+        if (eq(n, "اخرج", "اطلع", "اخرج من التطبيق", "اطلع من التطبيق", "اخرج نهائيا", "اقفل التطبيق نهائيا",
+                "اخرج من اللعبه", "اطلع من اللعبه", "exit app", "close app fully", "quit app")) {
+            c = new Cmd(A.CLOSE_FULL); c.raw = t; return c;
+        }
+
+        // ------- تأكيد (للعمليات المالية) -------
+        if (eq(n, "اكد", "تاكيد", "أكد", "تأكيد", "نفذ", "confirm", "yes buy", "تاكيد العمليه")) {
+            c = new Cmd(A.CONFIRM); c.raw = t; return c;
+        }
+
+        // ------- النقر على إحداثيات (مهم للألعاب) -------
+        String[] xy = graw(t, "^(?:اضغط|انقر|المس|دوس|لمس|tap|click|touch)\\s+(?:عند|في|علي|at|on)?\\s*(\\d{1,5})\\s+(\\d{1,5})$");
+        if (xy != null) {
+            c = new Cmd(A.TAP_XY, xy[0] + "," + xy[1]); c.raw = t; return c;
+        }
+        String[] sw4 = graw(t, "^(?:اسحب|مرر|swipe|slide|drag)\\s+(?:من|from)?\\s*(\\d{1,5})\\s+(\\d{1,5})\\s+(?:الي|إلى|to)\\s+(\\d{1,5})\\s+(\\d{1,5})$");
+        if (sw4 != null) {
+            c = new Cmd(A.SWIPE_XY, sw4[0] + "," + sw4[1] + "," + sw4[2] + "," + sw4[3]);
+            c.raw = t;
+            return c;
+        }
+
+        // ------- تكرار الضغط (للألعاب) -------
+        String[] lp2 = graw(t, "^(?:اضغط|انقر|دوس|tap|click)\\s+(\\d{1,3})\\s*(?:مره|مرات|مرة|مراتا|times|x)\\s*(?:علي|على|on)?\\s*(.*)$");
+        if (lp2 != null) {
+            c = new Cmd(A.TAP_LOOP, lp2[1]);
+            try { c.num = Integer.parseInt(lp2[0]); } catch (Throwable ignored) { c.num = 5; }
+            if (c.num < 1) c.num = 1;
+            if (c.num > 200) c.num = 200;
+            c.raw = t;
+            return c;
+        }
+
+        // ------- شراء سهم -------
+        String[] tr = graw(t, "^(?:اشتري|اشتر|ابتاع|buy|trade)\\s+(?:سهم|اسهم|stock|shares?)\\s+(.+)$");
+        if (tr != null && !tr[0].isEmpty()) {
+            c = new Cmd(A.TRADE, tr[0]); c.raw = t; return c;
+        }
+
         // ------- إغلاق تطبيق -------
         String[] ca = g(t, "^(?:اغلق|اقفل|سكر|غلق|اخرج من|close|exit|quit)\\s+(.+)$");
         if (ca != null && !ca[0].isEmpty()) {
@@ -357,9 +414,9 @@ public final class Parser {
         }
 
         // ------- فتح تطبيق (الأخير لأنه واسع) -------
-        String[] op = g(t, "^(?:افتح|افتحلي|حل|شغل|فتح|ادخل|دخل|اذهب الي|اذهب ل|روح الي|روح ل|سير علي|open|launch|start|run|go to)\\s+(.+)$");
+        String[] op = g(t, "^(?:افتح|افتحلي|حل|شغل|فتح|ادخل|دخل|اذهب الي|اذهب ل|روح الي|روح ل|سير علي|العب|open|launch|start|run|go to|play)\\s+(.+)$");
         if (op != null && !op[0].isEmpty()) {
-            String target = op[0].replaceFirst("^(?:تطبيق|برنامج|app)\\s+", "").trim();
+            String target = op[0].replaceFirst("^(?:تطبيق|برنامج|لعبه|لعبة|app|game)\\s+", "").trim();
             c = new Cmd(A.OPEN_APP, target); c.raw = t; return c;
         }
 

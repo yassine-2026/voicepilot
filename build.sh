@@ -27,19 +27,23 @@ echo "[2/6] ربط الموارد وتوليد R.java..."
   --java "$OUT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name 1.0 \
+  --version-code 2 \
+  --version-name 1.1.0 \
   --auto-add-overlay \
   -R "$OUT/res/res.zip"
 
 echo "[3/6] تجميع كود Java..."
 find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
+set +e
 javac -nowarn -source 8 -target 8 \
   -bootclasspath "$PLATFORM" -classpath "$PLATFORM" \
-  -encoding UTF-8 -d "$OUT/classes" @"$OUT/sources.txt" 2>&1 | grep -v 'bootstrap class path' || true
-
-if [ ! -f "$OUT/classes/com/voicepilot/app/MainActivity.class" ]; then
-  echo "فشل تجميع Java"; exit 1
+  -encoding UTF-8 -d "$OUT/classes" @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1
+JRC=$?
+set -e
+grep -v 'bootstrap class path' "$OUT/javac.log" || true
+if [ "$JRC" -ne 0 ]; then
+  echo "✖ فشل تجميع Java — راجع الأخطاء أعلاه"
+  exit 1
 fi
 
 echo "[4/6] توليد classes.dex..."

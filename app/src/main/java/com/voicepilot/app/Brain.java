@@ -11,6 +11,8 @@ public final class Brain {
             return;
         }
         Prefs.setLastCmd(text);
+        Ui.toast("🎧 " + text);
+        Tracker.log("أمر: " + text);
         List<Cmd> cmds = Parser.parse(text);
 
         boolean unknown = cmds.isEmpty();
@@ -51,6 +53,7 @@ public final class Brain {
         }
 
         Tracker.log("لم أفهم: " + text);
+        Ui.toastLong("لم أفهم: " + text + "\nقل «مساعدة» للأمثلة أو فعّل الوضع الذكي المجاني (Gemini/Groq)");
         Speaker.speak("لم أفهم الأمر. قل مساعدة.", onDone);
     }
 }

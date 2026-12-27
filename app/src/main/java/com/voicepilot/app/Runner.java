@@ -73,6 +73,7 @@ public final class Runner {
             if (!Ar.empty(res)) {
                 lastMsg = res;
                 Tracker.log("✓ " + res);
+                Ui.toast(res);
             }
             long gap = Exec.settle(c.action);
             if (gap > 0) Exec.sleep(gap);

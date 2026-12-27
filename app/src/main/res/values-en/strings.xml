@@ -68,4 +68,11 @@
     <string name="need_mic">Grant microphone permission first</string>
     <string name="unknown_cmd">I did not understand. Say help for examples.</string>
     <string name="done">Done</string>
+    <string name="diag">Diagnostics</string>
+    <string name="share_log">Share log</string>
+    <string name="warn_access">⚠ Accessibility service is OFF — without it I cannot tap or open apps. Tap here to enable.</string>
+    <string name="ai_provider">AI provider</string>
+    <string name="offline_rec">Prefer offline recognition</string>
+    <string name="allow_money">Allow money/buy commands (requires saying "confirm")</string>
+    <string name="free_hint">Free keys: Gemini aistudio.google.com/apikey — Groq console.groq.com/keys — OpenRouter :free models</string>
 </resources>

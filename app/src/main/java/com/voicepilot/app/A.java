@@ -50,5 +50,11 @@ public final class A {
     public static final String START = "start";
     public static final String HELP = "help";
     public static final String AI = "ai";
+    public static final String TAP_XY = "tap_xy";
+    public static final String SWIPE_XY = "swipe_xy";
+    public static final String TAP_LOOP = "tap_loop";
+    public static final String CLOSE_FULL = "close_full";
+    public static final String CONFIRM = "confirm";
+    public static final String TRADE = "trade";
     public static final String UNKNOWN = "unknown";
 }

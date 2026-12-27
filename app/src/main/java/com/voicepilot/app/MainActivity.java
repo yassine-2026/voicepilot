@@ -19,7 +19,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
-public class MainActivity extends Activity implements Tracker.Listener, VoiceService.Ui {
+public class MainActivity extends Activity implements Tracker.Listener, VoiceService.Listener {
 
     private static final int REQ_MIC = 11;
     private static final int REQ_NOTIF = 12;
@@ -30,6 +30,7 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
     private TextView chipMic, chipAccess, chipOverlay, chipNotif, chipBattery;
     private EditText cmdInput;
     private LinearLayout logBox;
+    private TextView warnBanner;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +50,7 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
         chipBattery = (TextView) findViewById(R.id.chipBattery);
         cmdInput = (EditText) findViewById(R.id.cmdInput);
         logBox = (LinearLayout) findViewById(R.id.logBox);
+        warnBanner = (TextView) findViewById(R.id.warnBanner);
 
         micButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -77,6 +79,9 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
                 else if (id == R.id.btnMacros) startActivity(new Intent(MainActivity.this, MacrosActivity.class));
                 else if (id == R.id.btnExamples) showExamples();
                 else if (id == R.id.btnBubble) toggleBubble();
+                else if (id == R.id.btnDiag) startActivity(new Intent(MainActivity.this, DiagnosticsActivity.class));
+                else if (id == R.id.btnShare) Tracker.share(MainActivity.this);
+                else if (id == R.id.warnBanner) openAccessibility();
                 else if (id == R.id.btnClearLog) {
                     Tracker.clear();
                     logBox.removeAllViews();
@@ -93,6 +98,9 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
         findViewById(R.id.btnExamples).setOnClickListener(click);
         findViewById(R.id.btnBubble).setOnClickListener(click);
         findViewById(R.id.btnClearLog).setOnClickListener(click);
+        findViewById(R.id.btnDiag).setOnClickListener(click);
+        findViewById(R.id.btnShare).setOnClickListener(click);
+        warnBanner.setOnClickListener(click);
 
         Tracker.addListener(this);
         VoiceService.addUi(this);
@@ -215,6 +223,8 @@ public class MainActivity extends Activity implements Tracker.Listener, VoiceSer
     // ================= الواجهة =================
 
     private void refresh() {
+        boolean acc = hasAccess();
+        warnBanner.setVisibility(acc ? View.GONE : View.VISIBLE);
         chip(chipMic, getString(R.string.perm_mic), hasMic());
         chip(chipAccess, getString(R.string.perm_access), hasAccess());
         chip(chipOverlay, getString(R.string.perm_overlay), hasOverlay());
